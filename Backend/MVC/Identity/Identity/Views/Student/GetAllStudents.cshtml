@@ -1,0 +1,259 @@
+﻿@model List<StudentViewModel>
+
+@{
+    ViewData["Title"] = "All Students";
+    int pageNumber = ViewBag.PageNumber ?? 1;
+    int pageSize = ViewBag.PageSize ?? 10;
+    int totalCount = ViewBag.TotalCount ?? (Model?.Count ?? 0);
+    int totalPages = pageSize > 0 ? (int)Math.Ceiling((double)totalCount / pageSize) : 1;
+}
+
+<div class="container py-4">
+    <!-- Header & Actions -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Students Directory</h2>
+            <p class="text-muted small mb-0">Manage registered students and contact details</p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <div class="input-group" style="max-width: 260px;">
+                <span class="input-group-text bg-white">
+                    <i class="bi bi-search text-muted"></i>
+                </span>
+                <input type="text" id="studentSearchInput" class="form-control border-start-0" placeholder="Search name, email, phone..." />
+            </div>
+
+            <a asp-controller="Student" asp-action="AddStudent" class="btn btn-primary">
+                <i class="bi bi-person-plus me-1"></i> Add Student
+            </a>
+        </div>
+    </div>
+
+    <!-- Students Card & Table -->
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="studentsTable">
+                <thead class="table-light text-secondary small text-uppercase">
+                    <tr>
+                        <th class="ps-4">Student</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th class="text-end pe-4">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var student in Model)
+                        {
+                            var initial = !string.IsNullOrWhiteSpace(student.Name)
+                                ? student.Name.Trim()[0].ToString().ToUpperInvariant()
+                                : "?";
+
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center gap-3">
+                                        @if (!string.IsNullOrWhiteSpace(student.ImageUrl))
+                                        {
+                                            <img src="@student.ImageUrl"
+                                                 alt="@student.Name"
+                                                 class="rounded-circle object-fit-cover border student-avatar-img"
+                                                 width="42"
+                                                 height="42" />
+                                            <div class="rounded-circle bg-primary bg-opacity-10 text-primary fw-semibold align-items-center justify-content-center border student-avatar-fallback"
+                                                 style="width: 42px; height: 42px; display: none;">
+                                                @initial
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="rounded-circle bg-primary bg-opacity-10 text-primary fw-semibold d-flex align-items-center justify-content-center border"
+                                                 style="width: 42px; height: 42px;">
+                                                @initial
+                                            </div>
+                                        }
+                                        <div>
+                                            <div class="fw-semibold text-dark">@student.Name</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(student.Email))
+                                    {
+                                        <a href="mailto:@student.Email" class="text-decoration-none text-body">@student.Email</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">N/A</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(student.Phone))
+                                    {
+                                        <a href="tel:@student.Phone" class="text-decoration-none text-body">@student.Phone</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">N/A</span>
+                                    }
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a asp-controller="Student" asp-action="Details" asp-route-id="@student.Id" class="btn btn-outline-secondary" title="View Details">
+                                            Details
+                                        </a>
+                                        <a asp-controller="Student" asp-action="Edit" asp-route-id="@student.Id" class="btn btn-outline-primary" title="Edit Student">
+                                            Edit
+                                        </a>
+                                        <button type="button"
+                                                class="btn btn-outline-danger"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#deleteStudentModal"
+                                                data-student-id="@student.Id"
+                                                data-student-name="@student.Name"
+                                                title="Delete Student">
+                                            Delete
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center py-5 text-muted">
+                                <div class="mb-2 fw-semibold">No students found</div>
+                                <div class="small">Try adjusting your pagination or add a new student.</div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination Footer -->
+        @if (totalPages > 1)
+        {
+            <div class="card-footer bg-white d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 py-3 px-4">
+                <div class="text-muted small">
+                    Page <strong>@pageNumber</strong> of <strong>@totalPages</strong> (Page size: @pageSize)
+                </div>
+
+                <nav aria-label="Students pagination">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(pageNumber <= 1 ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-controller="Student"
+                               asp-action="GetAllStudents"
+                               asp-route-pageNumber="@(pageNumber - 1)"
+                               asp-route-pageSize="@pageSize">Previous</a>
+                        </li>
+
+                        @for (int i = 1; i <= totalPages; i++)
+                        {
+                            <li class="page-item @(i == pageNumber ? "active" : "")">
+                                <a class="page-link"
+                                   asp-controller="Student"
+                                   asp-action="GetAllStudents"
+                                   asp-route-pageNumber="@i"
+                                   asp-route-pageSize="@pageSize">@i</a>
+                            </li>
+                        }
+
+                        <li class="page-item @(pageNumber >= totalPages ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-controller="Student"
+                               asp-action="GetAllStudents"
+                               asp-route-pageNumber="@(pageNumber + 1)"
+                               asp-route-pageSize="@pageSize">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteStudentModal" tabindex="-1" aria-labelledby="deleteStudentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold text-danger" id="deleteStudentModalLabel">
+                    <i class="bi bi-exclamation-triangle me-2"></i>Delete Student
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Are you sure you want to delete <strong id="deleteStudentName">this student</strong>?
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteStudentForm" asp-controller="Student" asp-action="Delete" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" id="deleteStudentId" />
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash me-1"></i> Yes, Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const searchInput = document.getElementById("studentSearchInput");
+            if (searchInput instanceof HTMLInputElement) {
+                searchInput.addEventListener("input", function () {
+                    const query = this.value.toLowerCase().trim();
+                    const rows = document.querySelectorAll("#studentsTable tbody tr");
+
+                    rows.forEach((row) => {
+                        if (!(row instanceof HTMLTableRowElement)) return;
+                        if (row.cells.length < 3) return;
+
+                        const text = (row.innerText || row.textContent || "").toLowerCase();
+                        row.style.display = text.includes(query) ? "" : "none";
+                    });
+                });
+            }
+
+            document.querySelectorAll(".student-avatar-img").forEach((img) => {
+                if (!(img instanceof HTMLImageElement)) return;
+
+                img.addEventListener("error", () => {
+                    img.style.display = "none";
+                    const next = img.nextElementSibling;
+                    if (next instanceof HTMLElement) {
+                        next.style.display = "flex";
+                    }
+                });
+            });
+
+            const deleteModal = document.getElementById("deleteStudentModal");
+            if (deleteModal instanceof HTMLElement) {
+                deleteModal.addEventListener("show.bs.modal", (event) => {
+                    const relatedTarget = "relatedTarget" in event ? event.relatedTarget : null;
+                    if (!(relatedTarget instanceof HTMLElement)) return;
+
+                    const studentId = relatedTarget.getAttribute("data-student-id") ?? "";
+                    const studentName = relatedTarget.getAttribute("data-student-name") || "this student";
+
+                    const idInput = document.getElementById("deleteStudentId");
+                    const nameLabel = document.getElementById("deleteStudentName");
+
+                    if (idInput instanceof HTMLInputElement) {
+                        idInput.value = studentId;
+                    }
+                    if (nameLabel instanceof HTMLElement) {
+                        nameLabel.textContent = studentName;
+                    }
+                });
+            }
+        })();
+    </script>
+}

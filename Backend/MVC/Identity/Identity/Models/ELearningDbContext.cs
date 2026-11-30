@@ -15,6 +15,9 @@ namespace Identity.Models
         public ELearningDbContext() : base(){}
         public ELearningDbContext(DbContextOptions options) : base(options){}
 
+        public virtual DbSet<Student> Students { get; set; }
+        public virtual DbSet<Department> Departments { get; set; }
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
